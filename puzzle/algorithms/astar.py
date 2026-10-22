@@ -1,0 +1,62 @@
+import heapq
+
+from puzzle.heuristics import manhattan_heuristic
+from puzzle.result import SearchResult
+from puzzle.state import State
+
+def astar_search(initial_state, heuristics_func) -> SearchResult | None:
+    frontier = []
+    max_depth = 0
+    counter = 0
+
+    heapq.heappush(frontier, (heuristics_func(initial_state), counter, initial_state))
+
+    g_cost = {initial_state.board: 0}
+
+    explored = set()
+
+    while frontier:
+        _, _, state = heapq.heappop(frontier)
+
+        if state.board in explored:
+            continue
+
+        if state.is_goal():
+            return SearchResult(
+                algorithm="astar",
+                solved=True,
+                path=state.path(),
+                cost=state.cost,
+                nodes_expanded=len(explored),
+                max_depth=max_depth,
+                time_taken=None
+            )
+
+        explored.add(state.board)
+
+        for neighbor in state.get_neighbors():
+            if neighbor.board in explored:
+                continue
+            elif neighbor.board not in g_cost or neighbor.cost < g_cost[neighbor.board]:
+                g_cost[neighbor.board] = neighbor.cost
+                max_depth = max(max_depth, neighbor.cost)
+                total_cost = neighbor.cost + heuristics_func(neighbor)
+                counter += 1
+                heapq.heappush(frontier, (total_cost, counter, neighbor))
+
+    return None
+
+#test
+if __name__ == "__main__":
+    initial_state = State((1, 2, 5, 3, 4, 0, 6, 7, 8), None, None, 0)
+    result = astar_search(initial_state, manhattan_heuristic)
+    if result:
+        print(f"Algorithm: {result.algorithm}")
+        print(f"Solved: {result.solved}")
+        print(f"Path: {[state.board for state in result.path]}")
+        print(f"Cost: {result.cost}")
+        print(f"Nodes Expanded: {result.nodes_expanded}")
+        print(f"Max Depth: {result.max_depth}")
+        print(f"Time Taken: {result.time_taken}")
+    else:
+        print("No solution found.")
