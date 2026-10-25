@@ -8,7 +8,7 @@ def dfs_search(initial_state) -> SearchResult | None:
     start_time = time.perf_counter() 
 
     if initial_state.is_goal():   # start state is already the goal
-            return SearchResult("dfs", True, initial_state.path(), 0, 0, 0, time.perf_counter() - start_time)        
+        return SearchResult("dfs", True, initial_state.path(), 0, 0, 0, time.perf_counter() - start_time)        
 
     frontier = [initial_state]            # list of states, append = push, pop = pop from the end
     in_frontier = {initial_state.board}    # set of board tuples
