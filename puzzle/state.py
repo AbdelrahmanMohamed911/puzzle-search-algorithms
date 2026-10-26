@@ -1,5 +1,7 @@
 from dataclasses import dataclass
 
+from puzzle.board import GOAL
+
 @dataclass
 class State:
     board: tuple[int]
@@ -8,7 +10,7 @@ class State:
     cost: int
 
     def is_goal(self) -> bool:
-        return self.board == (0, 1, 2, 3, 4, 5, 6, 7, 8)
+        return self.board == GOAL
 
     def get_neighbors(self) -> list['State']:
         neighbors = []

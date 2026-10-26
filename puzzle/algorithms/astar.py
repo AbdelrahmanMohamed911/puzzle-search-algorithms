@@ -1,13 +1,20 @@
 import heapq
+import time
 
 from puzzle.heuristics import manhattan_heuristic
 from puzzle.result import SearchResult
 from puzzle.state import State
 
-def astar_search(initial_state, heuristics_func) -> SearchResult | None:
+def astar_search(initial_state, heuristics_func) -> SearchResult:
+    start_time = time.perf_counter()
+    
     frontier = []
-    max_depth = 0
     counter = 0
+
+    solved = False
+    path = []
+    cost = -1
+    max_depth = 0
 
     heapq.heappush(frontier, (heuristics_func(initial_state), counter, initial_state))
 
@@ -22,15 +29,10 @@ def astar_search(initial_state, heuristics_func) -> SearchResult | None:
             continue
 
         if state.is_goal():
-            return SearchResult(
-                algorithm="astar",
-                solved=True,
-                path=state.path(),
-                cost=state.cost,
-                nodes_expanded=len(explored),
-                max_depth=max_depth,
-                time_taken=None
-            )
+            solved = True
+            path = state.path()
+            cost = state.cost
+            break
 
         explored.add(state.board)
 
@@ -44,7 +46,15 @@ def astar_search(initial_state, heuristics_func) -> SearchResult | None:
                 counter += 1
                 heapq.heappush(frontier, (total_cost, counter, neighbor))
 
-    return None
+    return SearchResult(
+        algorithm="A*",
+        solved=solved,
+        path=path,
+        cost=cost,
+        nodes_expanded=len(explored),
+        max_depth=max_depth,
+        time_taken=time.perf_counter() - start_time
+    )
 
 #test
 if __name__ == "__main__":

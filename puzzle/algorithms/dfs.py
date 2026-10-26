@@ -4,18 +4,24 @@ from puzzle.result import SearchResult
 from puzzle.state import State
 
 
-def dfs_search(initial_state) -> SearchResult | None:
+def dfs_search(initial_state) -> SearchResult:
     start_time = time.perf_counter() 
 
+    solved = False
+    path = []
+    cost = -1
+    max_depth = 0
+
     if initial_state.is_goal():   # start state is already the goal
-        return SearchResult("dfs", True, initial_state.path(), 0, 0, 0, time.perf_counter() - start_time)        
+        solved = True
+        path = initial_state.path()
+        cost = 0    
 
     frontier = [initial_state]            # list of states, append = push, pop = pop from the end
     in_frontier = {initial_state.board}    # set of board tuples
-    explored = set()                 
-    max_depth = 0             
+    explored = set()                           
 
-    while frontier:
+    while frontier and not solved:
         state = frontier.pop()           
         in_frontier.discard(state.board)  
         explored.add(state.board)       
@@ -27,19 +33,24 @@ def dfs_search(initial_state) -> SearchResult | None:
             # push if not in (frontier U explored)
             if neighbor.board not in in_frontier and neighbor.board not in explored:
                 if neighbor.is_goal():          # early goal test
-                    return SearchResult(
-                                    algorithm="dfs",
-                                    solved=True,
-                                    path=neighbor.path(),
-                                    cost=neighbor.cost,
-                                    nodes_expanded=len(explored),
-                                    max_depth=max(max_depth, neighbor.cost),
-                                    time_taken=time.perf_counter() - start_time
-                    )
+                    solved = True
+                    path = neighbor.path()
+                    cost = neighbor.cost
+                    max_depth = max(max_depth, neighbor.cost)
+                    break
+
                 frontier.append(neighbor)
                 in_frontier.add(neighbor.board)
 
-    return None  
+    return SearchResult(
+        algorithm="dfs",
+        solved=solved,
+        path=path,
+        cost=cost,
+        nodes_expanded=len(explored),
+        max_depth=max_depth,
+        time_taken=time.perf_counter() - start_time
+    )
 
 
 # test
