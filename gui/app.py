@@ -135,13 +135,13 @@ class PuzzleApp:
         if board != self.board:           # user typed a new state but didn't press Set
             self._set_initial(board)
 
-        if not self.solvable:             # warn, but let the user go ahead
-            if not messagebox.askyesno(
-                    "Unsolvable",
-                    "This board has no solution (odd number of inversions).\n"
-                    "The search must explore every reachable state and may take a long time.\n\n"
-                    "Solve anyway?"):
-                return
+        if not self.solvable:             # parity check says no solution: don't search
+            messagebox.showwarning(
+                "Unsolvable",
+                "This board has no solution (odd number of inversions).\n"
+                "Please enter a different board or press Random.")
+            self.status.config(text="Board is unsolvable. No search was run.")
+            return
 
         self._last_error = None
         self.algo_panel.set_busy(True)
