@@ -9,7 +9,7 @@ def dfs_search(initial_state) -> SearchResult:
 
     solved = False
     path = []
-    cost = -1
+    cost = -1        # cost is -1 if no solution is found
     max_depth = 0
 
     if initial_state.is_goal():   # start state is already the goal
@@ -19,10 +19,10 @@ def dfs_search(initial_state) -> SearchResult:
 
     frontier = [initial_state]            # list of states, append = push, pop = pop from the end
     in_frontier = {initial_state.board}    # set of board tuples
-    explored = set()                           
+    explored = set()                       # boards already expanded       
 
     while frontier and not solved:
-        state = frontier.pop()           
+        state = frontier.pop()                     # deepest state first
         in_frontier.discard(state.board)  
         explored.add(state.board)       
 
@@ -34,7 +34,7 @@ def dfs_search(initial_state) -> SearchResult:
             if neighbor.board not in in_frontier and neighbor.board not in explored:
                 if neighbor.is_goal():          # early goal test
                     solved = True
-                    path = neighbor.path()
+                    path = neighbor.path()  # get the path to the goal state
                     cost = neighbor.cost
                     max_depth = max(max_depth, neighbor.cost)
                     break

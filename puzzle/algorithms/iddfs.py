@@ -9,7 +9,7 @@ def iddfs_search(initial_state) -> SearchResult:
 
     solved = False
     path = []
-    cost = -1
+    cost = -1       # cost is -1 if no solution is found
 
     if initial_state.is_goal():   # start state is already the goal
         solved = True
@@ -18,19 +18,19 @@ def iddfs_search(initial_state) -> SearchResult:
 
     nodes_expanded = 0   # counted across all iterations (re-expansions included)              
     max_depth = 0         
-    limit = 0    
+    limit = 0           # current depth limit
 
-    prev_seen = -1 # number of unique boards seen in the previous iteration
+    prev_seen = -1       # number of unique boards seen in the previous iteration
 
     while not solved:
-        limit += 1
+        limit += 1               # deepen by one each round
 
         frontier = [initial_state]            # list of states, append = push, pop = pop from the end
         best_depth = {initial_state.board: 0}    # dict has cheapest depth at which each board was seen this iteration
         cutoff = False                           # did the depth limit cut off any branch?
 
         while frontier and not solved:
-            state = frontier.pop()          
+            state = frontier.pop()                     # deepest state first
 
             if best_depth[state.board] < state.cost:    # a better path to this board was already found 
                 continue 
@@ -41,21 +41,22 @@ def iddfs_search(initial_state) -> SearchResult:
             for neighbor in reversed(state.get_neighbors()):
                 if neighbor.is_goal():          # early goal test
                     solved = True
-                    path = neighbor.path()
+                    path = neighbor.path()      # get the path to the goal state
                     cost = neighbor.cost
                     max_depth = max(max_depth, neighbor.cost)
                     break
 
+                # skip if this board was already reached at the same or a smaller depth
                 if neighbor.board in best_depth and neighbor.cost >= best_depth[neighbor.board]:
                     continue
 
                 max_depth = max(max_depth, neighbor.cost)
-                if neighbor.cost < limit:
+                if neighbor.cost < limit:                      # still inside the depth limit
                     best_depth[neighbor.board] = neighbor.cost
                     frontier.append(neighbor)
 
                 else:
-                    cutoff = True
+                    cutoff = True                     # limit stopped this branch
 
         if not cutoff and not solved:        # no solution exists    
             break 

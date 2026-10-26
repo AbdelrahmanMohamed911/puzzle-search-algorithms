@@ -8,29 +8,29 @@ from puzzle.state import State
 def astar_search(initial_state, heuristics_func) -> SearchResult:
     start_time = time.perf_counter()
     
-    frontier = []
+    frontier = []         # priority queue ordered by f = g + h
     counter = 0
 
     solved = False
     path = []
-    cost = -1
+    cost = -1             # cost is -1 if no solution is found
     max_depth = 0
 
     heapq.heappush(frontier, (heuristics_func(initial_state), counter, initial_state))
 
-    g_cost = {initial_state.board: 0}
+    g_cost = {initial_state.board: 0}         # cheapest known cost to reach each board
 
-    explored = set()
+    explored = set()                          # boards already expanded
 
     while frontier:
-        _, _, state = heapq.heappop(frontier)
+        _, _, state = heapq.heappop(frontier)      # lowest f first
 
-        if state.board in explored:
+        if state.board in explored:       # stale duplicate entry, skip it
             continue
 
-        if state.is_goal():
-            solved = True
-            path = state.path()
+        if state.is_goal():               # goal test when popped, so the path is optimal
+            solved = True   
+            path = state.path()     # get the path to goal state
             cost = state.cost
             break
 
@@ -39,10 +39,11 @@ def astar_search(initial_state, heuristics_func) -> SearchResult:
         for neighbor in state.get_neighbors():
             if neighbor.board in explored:
                 continue
+            # push only if the board is new or this path is cheaper
             elif neighbor.board not in g_cost or neighbor.cost < g_cost[neighbor.board]:
                 g_cost[neighbor.board] = neighbor.cost
                 max_depth = max(max_depth, neighbor.cost)
-                total_cost = neighbor.cost + heuristics_func(neighbor)
+                total_cost = neighbor.cost + heuristics_func(neighbor)     # f = g + h
                 counter += 1
                 heapq.heappush(frontier, (total_cost, counter, neighbor))
 
