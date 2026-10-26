@@ -20,6 +20,8 @@ def iddfs_search(initial_state) -> SearchResult:
     max_depth = 0         
     limit = 0    
 
+    prev_seen = -1 # number of unique boards seen in the previous iteration
+
     while not solved:
         limit += 1
 
@@ -57,6 +59,10 @@ def iddfs_search(initial_state) -> SearchResult:
 
         if not cutoff and not solved:        # no solution exists    
             break 
+
+        if len(best_depth) == prev_seen:     # no new boards were seen this iteration
+            break
+        prev_seen = len(best_depth)
 
     return SearchResult(
         algorithm="iddfs",
