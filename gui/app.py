@@ -3,6 +3,7 @@ import sys
 import tkinter as tk
 from tkinter import messagebox
 
+# make the project root importable so gui and puzzle packages resolve
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from gui.board_view import BG, BoardView
@@ -16,7 +17,7 @@ from puzzle.algorithms.registry import ALGORITHMS
 class PuzzleApp:
     DEFAULT_BOARD = (1, 2, 5, 3, 4, 0, 6, 7, 8)
     DEFAULT_ALGORITHM = "BFS"
-    POLL_MS = 100
+    POLL_MS = 100 # milliseconds between polling the worker thread for messages
 
     def __init__(self, root):
         self.root = root
@@ -30,19 +31,20 @@ class PuzzleApp:
         self.path_boards = []                     # boards along the shown solution
         self.path_moves = []                      # move names along the shown solution
         self.step = 0                             # index into path_boards
-        self.playing = False          
+        self.playing = False                      # playback state
         self.results = {}                         # algorithm name -> SearchResult
-        self.worker = SolverWorker()
-        self._after_id = None
-        self._last_error = None
+        self.worker = SolverWorker()              # background thread that runs the search algorithms
+        self._after_id = None                     # after() id for the playback timer
+        self._last_error = None                   # last error message from the worker thread
 
         self._build_ui()
         self.input_panel.show_board(self.board)
         self.board_view.draw(self.board)
-        self.root.after(self.POLL_MS, self._poll_worker)
+        self.root.after(self.POLL_MS, self._poll_worker)  # start the polling loop
 
     # -------------------------------layout-------------------------------
     def _build_ui(self):
+        # two columns: left contains board and controls, right contains results
         left = tk.Frame(self.root, bg=BG)
         left.grid(row=0, column=0, padx=12, pady=12, sticky="n")
         right = tk.Frame(self.root, bg=BG)
@@ -61,7 +63,7 @@ class PuzzleApp:
             on_play=self.toggle_play, on_next=self.next_step, on_end=self.go_end,
         )
         self.playback.pack(pady=6)
-        self.playback.set_enabled(False)
+        self.playback.set_enabled(False)  # block playback buttons until a solution is found
 
         self.input_panel = InputPanel(left, on_set=self.on_set, on_random=self.on_random)
         self.input_panel.pack(fill="x", pady=(10, 0))
@@ -94,15 +96,18 @@ class PuzzleApp:
             return None
 
     def on_set(self):
+        # "Set" button to apply the typed board
         board = self._read_board()
         if board is not None:
             self._set_initial(board)
 
     def on_random(self):
+        # "Random" button to pick a random board that is guaranteed solvable
         self._set_initial(random_solvable_board())
 
     def _set_initial(self, board):
-        self._stop_play()
+        # reset everything (playback, results, widgets) for a new initial board
+        self._stop_play() 
         self.board = board
         self.solvable = is_solvable(board)
         self.path_boards, self.path_moves, self.step = [], [], 0
@@ -121,13 +126,15 @@ class PuzzleApp:
 
     # -------------------------------solving------------------------------- 
     def solve_selected(self):
+        # "Solve" button to run the algorithm chosen in the dropdown
         self._start_solving([self.algo_panel.selected()])
 
     def solve_all(self):
+        # "Run all" button to run every registered algorithm for comparison
         self._start_solving(list(ALGORITHMS))
 
     def _start_solving(self, names):
-        if self.worker.busy:
+        if self.worker.busy:              # ignore clicks while a search is running
             return
         board = self._read_board()
         if board is None:
@@ -144,7 +151,7 @@ class PuzzleApp:
             return
 
         self._last_error = None
-        self.algo_panel.set_busy(True)
+        self.algo_panel.set_busy(True)    # disable buttons until the worker finishes
         self.status.config(text="Solving: " + ", ".join(names) + " ...")
         self.worker.start(names, self.board)
 
@@ -158,9 +165,10 @@ class PuzzleApp:
             elif msg.kind == "done":
                 self.algo_panel.set_busy(False)
                 self.status.config(text=self._last_error or "Done.")
-        self.root.after(self.POLL_MS, self._poll_worker)
+        self.root.after(self.POLL_MS, self._poll_worker)  # reschedule itself
 
     def _on_result(self, msg):
+        # add the result to the table and display it if solved
         self.table.set_result(msg.name, msg.result)
         if msg.result.solved:
             self.results[msg.name] = msg.result
@@ -170,6 +178,7 @@ class PuzzleApp:
             self.result_panel.show(msg.name, msg.result)
 
     def _on_error(self, msg):
+        # an algorithm raised an exception; mark its row and remember the message
         self.table.set_error(msg.name)
         self._last_error = f"{msg.name} failed: {msg.error}"
         self.status.config(text=self._last_error)
@@ -180,6 +189,7 @@ class PuzzleApp:
             self._show_result(name, self.results[name])
 
     def _show_result(self, name, result):
+        # load a solved result into the stats panel, path list and board view
         self._stop_play()
         self.result_panel.show(name, result)
         self.path_boards = [s.board for s in result.path]
@@ -191,6 +201,7 @@ class PuzzleApp:
 
     # -------------------------------playback------------------------------- 
     def _render_step(self):
+        # draw the board for the current step and update labels / path list
         if not self.path_boards:
             return
         board = self.path_boards[self.step]
@@ -212,6 +223,7 @@ class PuzzleApp:
         self.path_list.select(self.step)
 
     def next_step(self):
+        # advance one step and stops autoplay when the end is reached
         if self.step < len(self.path_boards) - 1:
             self.step += 1
             self._render_step()
@@ -219,6 +231,7 @@ class PuzzleApp:
             self._stop_play()
 
     def prev_step(self):
+        # go back one step and stops autoplay if it was running
         self._stop_play()
         if self.step > 0:
             self.step -= 1
@@ -236,12 +249,13 @@ class PuzzleApp:
             self._render_step()
 
     def toggle_play(self):
+        # Play/Pause button
         if self.playing:
             self._stop_play()
             return
         if not self.path_boards:
             return
-        if self.step >= len(self.path_boards) - 1:   # at the end: replay from start
+        if self.step >= len(self.path_boards) - 1:   # replay from the beginning if at the end
             self.step = 0
             self._render_step()
         self.playing = True
@@ -249,6 +263,7 @@ class PuzzleApp:
         self._tick()
 
     def _tick(self):
+        # autoplay loop: step forward, then reschedule using the speed slider's delay
         if not self.playing:
             return
         if self.step >= len(self.path_boards) - 1:
@@ -258,6 +273,7 @@ class PuzzleApp:
         self._after_id = self.root.after(self.playback.delay_ms, self._tick)
 
     def _stop_play(self):
+        # pause autoplay and cancel any pending timer callback
         self.playing = False
         self.playback.set_playing(False)
         if self._after_id is not None:
