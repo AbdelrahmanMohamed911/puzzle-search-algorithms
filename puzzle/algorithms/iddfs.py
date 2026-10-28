@@ -16,18 +16,16 @@ def iddfs_search(initial_state) -> SearchResult:
         path = initial_state.path()
         cost = 0       
 
-    nodes_expanded = 0   # counted across all iterations (re-expansions included)              
-    max_depth = 0         
-    limit = 0           # current depth limit
-
-    prev_seen = -1       # number of unique boards seen in the previous iteration
+    nodes_expanded = 0   # counted across all iterations (re-expansions included)
+    max_depth = 0
+    limit = 0            # current depth limit
 
     while not solved:
         limit += 1               # deepen by one each round
 
-        frontier = [initial_state]            # list of states, append = push, pop = pop from the end
+        frontier = [initial_state]               # list of states, append = push, pop = pop from the end
         best_depth = {initial_state.board: 0}    # dict has cheapest depth at which each board was seen this iteration
-        cutoff = False                           # did the depth limit cut off any branch?
+
 
         while frontier and not solved:
             state = frontier.pop()                     # deepest state first
@@ -54,16 +52,6 @@ def iddfs_search(initial_state) -> SearchResult:
                 if neighbor.cost < limit:                      # still inside the depth limit
                     best_depth[neighbor.board] = neighbor.cost
                     frontier.append(neighbor)
-
-                else:
-                    cutoff = True                     # limit stopped this branch
-
-        if not cutoff and not solved:        # no solution exists    
-            break 
-
-        if len(best_depth) == prev_seen:     # no new boards were seen this iteration
-            break
-        prev_seen = len(best_depth)
 
     return SearchResult(
         algorithm="iddfs",
