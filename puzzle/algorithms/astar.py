@@ -9,7 +9,7 @@ def astar_search(initial_state, heuristics_func) -> SearchResult:
     start_time = time.perf_counter()
     
     frontier = []         # priority queue ordered by f = g + h
-    counter = 0
+    counter = 0           # tie-breaker for states with the same f value, to ensure a consistent order in the priority queue
 
     solved = False
     path = []
